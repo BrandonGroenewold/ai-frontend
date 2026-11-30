@@ -5,17 +5,38 @@ import { LIVE } from './data.js';
 import { getState, setState } from './state.js';
 import { pushLog, QUIET } from './instruments.js';
 import { count as picCount, busy as picBusy, notify, openBig } from './pictures.js';
+import { renderMd } from './md.js';
 
 const BASE = 'http://localhost:8000';
 
 /* ---------- captions above the controls + conversation panel ---------- */
 const chatLog = $('chatLog');
 let curJv = null;  // the Jarvis message currently being streamed into
-const nearBottom = () => chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 40;
+/* "pinned" = follow new text to the bottom. Only YOU unpin it (wheel up, touch drag, dragging the scrollbar);
+   scrolling back to the bottom pins it again. Re-drawing the text can't change it. */
+function followScroll(el) {
+  const st = { pinned: true, last: 0 };
+  el.addEventListener('wheel', e => { if (e.deltaY < 0) st.pinned = false; }, { passive: true });
+  el.addEventListener('touchmove', () => { st.pinned = false; }, { passive: true });
+  el.addEventListener('pointerdown', e => { if (e.offsetX > el.clientWidth) st.pinned = false; });  // grabbed the scrollbar
+  el.addEventListener('scroll', () => {
+    const down = el.scrollTop > st.last;  // only a move DOWNWARD to the bottom pins again
+    st.last = el.scrollTop;
+    if (down && el.scrollHeight - el.scrollTop - el.clientHeight < 8) st.pinned = true;
+  }, { passive: true });
+  return st;
+}
+const logPin = followScroll(chatLog);
+const nearBottom = () => logPin.pinned;
 function addMsg(role, text) {
   const d = document.createElement('div'); d.className = 'msg ' + role;
   const who = document.createElement('div'); who.className = 'who'; who.textContent = role === 'you' ? 'YOU' : 'JARVIS';
-  const body = document.createElement('div'); body.className = 'body'; body.textContent = text;
+  const body = document.createElement('div'); body.className = 'body';
+  if (role === 'jarvis') {  // Jarvis's replies are markdown; your own words stay plain text
+    const md = document.createElement('div'); md.className = 'md';
+    body._raw = text; body._md = md;
+    renderMd(text, md); body.appendChild(md);
+  } else body.textContent = text;
   d.append(who, body);
   const stick = nearBottom();
   chatLog.appendChild(d);
@@ -25,7 +46,8 @@ function addMsg(role, text) {
 }
 function appendMsg(body, text) {
   const stick = nearBottom();
-  body.textContent += text;
+  if (body._md) { body._raw += text; renderMd(body._raw, body._md); }  // re-draw the whole reply as it grows
+  else body.textContent += text;
   if (stick) chatLog.scrollTop = chatLog.scrollHeight;
 }
 $('chatHead').addEventListener('click', () => {
@@ -34,11 +56,22 @@ $('chatHead').addEventListener('click', () => {
   resizeView();
 });
 
-export function clearCaptions() { $('youTxt').textContent = ''; $('jvTxt').textContent = ''; }
+let jvRaw = '';  // the raw markdown of the caption, so streamed chunks can be added to it
+const capPin = followScroll($('jvTxt'));
+function setCaption(text) {  // the small caption above the controls: same markdown as the chat panel
+  const el = $('jvTxt');
+  if (!text) capPin.pinned = true;  // a new turn starts pinned to the bottom again
+  const stick = capPin.pinned;
+  jvRaw = text;
+  el.classList.add('md');
+  renderMd(text, el);
+  if (stick) el.scrollTop = el.scrollHeight;
+}
+export function clearCaptions() { $('youTxt').textContent = ''; setCaption(''); }
 let lastYou = null;  // the newest YOU bubble, so pictures can be added to it
 export function youSaid(text) {
   const shown = text || (picCount() > 1 ? '[' + picCount() + ' pictures]' : '[picture]');  // a picture-only message has no words
-  $('youTxt').textContent = '\u201C' + shown + '\u201D'; $('jvTxt').textContent = '';
+  $('youTxt').textContent = '\u201C' + shown + '\u201D'; setCaption('');
   addMsg('you', text); curJv = null;
   lastYou = chatLog.lastElementChild;
 }
@@ -146,10 +179,9 @@ export function imagesGone(names) {  // these files were deleted: dim them and s
     d.keep.disabled = true; d.keep.textContent = 'Deleted';
   }
 }
-export function jarvisSaid(text) { $('jvTxt').textContent = text; curJv = addMsg('jarvis', text); }
+export function jarvisSaid(text) { setCaption(text); curJv = addMsg('jarvis', text); }
 export function jarvisReply(text, append) {
-  const el = $('jvTxt');
-  el.textContent = append ? el.textContent + text : text;
+  setCaption(append ? jvRaw + text : text);
   if (!append || !curJv) curJv = addMsg('jarvis', text);
   else appendMsg(curJv, text);
 }

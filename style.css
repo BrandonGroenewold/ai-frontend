@@ -27,7 +27,7 @@ html, body { margin:0; height:100%; overflow:hidden; background:#010708; }
 /* ---------- captions ---------- */
 #tx { left:50%; transform:translateX(-50%); bottom:calc(150px + min(var(--grow, 0px), 120px)); transition:bottom .15s ease; width:min(640px,92vw); text-align:center; font-size:14px; line-height:1.5; min-height:60px; }
 #youTxt { color:rgba(var(--rgb),.7); }
-#jvTxt { color:#eafffb; display:flex; flex-direction:column; justify-content:flex-end; max-height:6em; overflow:hidden; }
+#jvTxt { color:#eafffb; text-align:left; max-height:9em; overflow-y:auto; overscroll-behavior:contain; pointer-events:auto; scrollbar-width:thin; scrollbar-color:rgba(var(--rgb),.4) transparent; }
 
 /* ---------- controls ---------- */
 #ctl { position:fixed; left:50%; transform:translateX(-50%); bottom:40px; width:min(520px,94vw);
@@ -114,3 +114,29 @@ html, body { margin:0; height:100%; overflow:hidden; background:#010708; }
 #dropHint.on { display:flex; }
 @media (max-width:1140px) { #bl, #br { display:none; } }
 @media (max-width:640px) { #tl .dim, #tr .dim { display:none; } .big { font-size:22px; } #tl { left:24px; } #tr { right:24px; } }
+/* ---------- markdown in Jarvis replies (md.js) ---------- */
+.md { white-space: normal; overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p { margin: 0.5em 0; }
+.md .mdH { margin: 0.8em 0 0.3em; line-height: 1.25; font-weight: 600; }
+.md h1 { font-size: 1.25em; }
+.md h2 { font-size: 1.15em; }
+.md h3 { font-size: 1.05em; }
+.md h4, .md h5, .md h6 { font-size: 1em; }
+.md ul, .md ol { margin: 0.4em 0; padding-left: 1.4em; }
+.md li { margin: 0.15em 0; }
+.md blockquote { margin: 0.5em 0; padding: 0.1em 0.8em; border-left: 3px solid rgba(255,255,255,0.25); opacity: 0.85; }
+.md hr { border: 0; border-top: 1px solid rgba(255,255,255,0.2); margin: 0.8em 0; }
+.md a { color: inherit; text-decoration: underline; }
+.md code { font-family: Consolas, 'Courier New', monospace; font-size: 0.9em; background: rgba(255,255,255,0.08); padding: 0.1em 0.35em; border-radius: 4px; }
+.md .mdCode { margin: 0.6em 0; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; overflow: hidden; background: rgba(0,0,0,0.35); }
+.md .mdCodeBar { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px; font-size: 0.75em; background: rgba(255,255,255,0.06); }
+.md .mdCopy { cursor: pointer; background: none; border: 1px solid rgba(255,255,255,0.25); color: inherit; border-radius: 4px; font: inherit; padding: 0 8px; }
+.md .mdCopy:hover { background: rgba(255,255,255,0.12); }
+.md pre { margin: 0; padding: 8px 10px; overflow-x: auto; white-space: pre; }
+.md pre code { background: none; padding: 0; font-size: 0.85em; }
+.md .mdTable { overflow-x: auto; margin: 0.6em 0; }
+.md table { border-collapse: collapse; font-size: 0.9em; }
+.md th, .md td { border: 1px solid rgba(255,255,255,0.2); padding: 3px 8px; }
+.md th { background: rgba(255,255,255,0.08); }
