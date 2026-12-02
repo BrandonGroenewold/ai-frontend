@@ -50,11 +50,11 @@
 
 <div id="ctl">
 <div id="chat">
-  <div id="picStrip"></div>
-  <textarea id="chatIn" rows="1" autocomplete="off" placeholder="Type a message or attach a picture" aria-label="Message"></textarea>
+  <div id="attachStrip"><div id="picStrip"></div><div id="fileStrip"></div></div>
+  <textarea id="chatIn" rows="1" autocomplete="off" placeholder="Type a message or attach a picture or file" aria-label="Message"></textarea>
   <div id="chatBar">
-    <button id="picBtn" type="button" title="Attach a picture (or paste or drop one)" aria-label="Attach a picture">+</button>
-    <input id="picFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+    <button id="picBtn" type="button" title="Attach a picture or file (or paste or drop one)" aria-label="Attach a picture or file">+</button>
+    <input id="picFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.py,.sql,.js,.ts,.jsx,.tsx,.html,.css,.ps1,.sh,.bat,.json,.csv,.tsv,.yaml,.yml,.xml,.log,.txt,.md,.toml,.ini,.cfg,.conf,.java,.c,.cpp,.h,.cs,.go,.rs,.rb,.php" multiple hidden>
   </div>
 </div>
   <button id="keyBtn" title="Change the push-to-talk key">Key: ...</button>

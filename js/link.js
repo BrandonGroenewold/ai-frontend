@@ -5,9 +5,10 @@ import { LIVE, M, PERF, WX, GIT, EV } from './data.js';
 import { PRE, setState } from './state.js';
 import { pushLog, notice } from './instruments.js';
 import { renderGit } from './readouts.js';
-import { clearCaptions, youSaid, jarvisSaid, jarvisReply, showSources, showKey, loadHotkey, showQuiet, loadQuiet, showRole, loadRoles, setRoleBusy, showReasoning, showUsed, dimPics, showImageStatus, addImage, setImageKept, imagesGone } from './ui.js';
+import { clearCaptions, youSaid, jarvisSaid, jarvisReply, showSources, showKey, loadHotkey, showQuiet, loadQuiet, showRole, loadRoles, setRoleBusy, showReasoning, showUsed, showFiles, dimPics, showImageStatus, addImage, setImageKept, imagesGone } from './ui.js';
 import { onArtifact } from './art.js';
 import { resetPics, takeUsed } from './pictures.js';
+import { syncFiles, filesExpired, resetFiles, setFilesBusy } from './files.js';
 
 const WS_URL = new URLSearchParams(location.search).get('ws') || 'ws://localhost:8000/ws/hud';
 let ws, retryTimer;
@@ -20,6 +21,7 @@ function onMsg(m) {
       if (m.value === 'listening' && !m.followup) clearCaptions();
       setState(m.value, m.brain === 'claude' ? 'claude' : 'local');
       setRoleBusy(m.value !== 'idle');
+      setFilesBusy(m.value !== 'idle');
       break;
     case 'transcript':
       if (m.role === 'you') youSaid(m.text); else jarvisSaid(m.text);
@@ -50,6 +52,9 @@ case 'hotkey': showKey(m.value); break;
     case 'sources': showSources(m.items); break;
     case 'pictures_used': showUsed(takeUsed(m.ids || [])); break;
     case 'pictures_expired': dimPics(m.ids || []); break;
+    case 'files_used': showFiles(m.files || []); break;
+    case 'files': syncFiles(m.files || []); break;
+    case 'files_expired': filesExpired(m.ids || []); break;
     case 'image_status': showImageStatus(m.text || ''); break;
     case 'image_done': addImage(m.name || ''); break;
     case 'image_kept': setImageKept(m.name || '', !!m.kept); break;
@@ -73,7 +78,7 @@ case 'hotkey': showKey(m.value); break;
 
 export function connect() {
   try { ws = new WebSocket(WS_URL); } catch (e) { return; }
-  ws.onopen = () => { LIVE.on = true; setState('idle'); pushLog('Link', 'backend connected'); resetPics(); loadHotkey(); loadQuiet(); loadRoles(); };
+  ws.onopen = () => { LIVE.on = true; setState('idle'); pushLog('Link', 'backend connected'); resetPics(); resetFiles(); loadHotkey(); loadQuiet(); loadRoles(); };
   ws.onmessage = e => { try { onMsg(JSON.parse(e.data)); } catch (_) {} };
   ws.onclose = () => { LIVE.on = false; clearTimeout(retryTimer); retryTimer = setTimeout(connect, 3000); };
   ws.onerror = () => ws.close();

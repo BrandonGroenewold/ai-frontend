@@ -3,6 +3,7 @@
 import { $ } from './core.js';
 import { LIVE } from './data.js';
 import { pushLog } from './instruments.js';
+import { addFile } from './files.js';
 
 const BASE = 'http://localhost:8000';  // same address as ui.js
 const MAX_PICS = 3;     // keep equal to pic_max in hardware.py
@@ -49,7 +50,7 @@ const toDataUrl = blob => new Promise((res, rej) => {
 
 export async function addFiles(files) {
   for (const f of files) {
-    if (!TYPES.includes(f.type)) { notify("That file type can't be read. Use a PNG, JPG, WebP or GIF."); continue; }
+    if (!TYPES.includes(f.type)) { await addFile(f); continue; }  // not a picture: files.js takes it
     if (held.length + uploading >= MAX_PICS) { notify(FULL); break; }
     if (!LIVE.on) { notify("Jarvis isn't connected. Start the backend and try again."); break; }
     uploading++;
@@ -166,21 +167,21 @@ $('picFile').addEventListener('change', e => { const files = [...e.target.files]
 /* ---------- way 2: Ctrl+V or right-click Paste ---------- */
 addEventListener('paste', e => {
   const files = [...(e.clipboardData ? e.clipboardData.items : [])]
-    .filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+    .filter(i => i.kind === 'file').map(i => i.getAsFile()).filter(Boolean);
   if (!files.length) return;  // plain text still pastes into the box as usual
   e.preventDefault();
   addFiles(files);
 });
 
 /* ---------- way 3: drag and drop anywhere on the page ---------- */
-const hint = document.createElement('div'); hint.id = 'dropHint'; hint.textContent = 'Drop a picture to attach it';
+const hint = document.createElement('div'); hint.id = 'dropHint'; hint.textContent = 'Drop a picture or file to attach it';
 document.body.appendChild(hint);
 let depth = 0;
 const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
 addEventListener('dragenter', e => {
   if (!hasFiles(e)) return;
   e.preventDefault(); depth++;
-  hint.textContent = held.length + uploading >= MAX_PICS ? FULL : 'Drop a picture to attach it';
+  hint.textContent = 'Drop a picture or file to attach it';
   hint.classList.add('on');
 });
 addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });

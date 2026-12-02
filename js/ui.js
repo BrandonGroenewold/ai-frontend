@@ -5,6 +5,7 @@ import { LIVE } from './data.js';
 import { getState, setState } from './state.js';
 import { pushLog, QUIET } from './instruments.js';
 import { count as picCount, busy as picBusy, notify, openBig } from './pictures.js';
+import { count as fileCount, busy as fileBusy, takeUsed as takeUsedFiles, buildChips } from './files.js';
 import { renderMd } from './md.js';
 
 const BASE = 'http://localhost:8000';
@@ -70,7 +71,8 @@ function setCaption(text) {  // the small caption above the controls: same markd
 export function clearCaptions() { $('youTxt').textContent = ''; setCaption(''); }
 let lastYou = null;  // the newest YOU bubble, so pictures can be added to it
 export function youSaid(text) {
-  const shown = text || (picCount() > 1 ? '[' + picCount() + ' pictures]' : '[picture]');  // a picture-only message has no words
+  const shown = text || (fileCount() && !picCount() ? (fileCount() > 1 ? '[' + fileCount() + ' files]' : '[file]')
+    : picCount() > 1 ? '[' + picCount() + ' pictures]' : '[picture]');  // a picture-only or file-only message has no words
   $('youTxt').textContent = '\u201C' + shown + '\u201D'; setCaption('');
   addMsg('you', text); curJv = null;
   lastYou = chatLog.lastElementChild;
@@ -88,6 +90,15 @@ export function showUsed(used) {
     im.addEventListener('click', () => openBig(p.url));
     row.appendChild(im);
   });
+  const stick = nearBottom();
+  lastYou.insertBefore(row, lastYou.querySelector('.body'));
+  if (stick) chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+/* the file chips of a message go into its YOU bubble (part counter, arrows, Trust, remove) */
+export function showFiles(infos) {
+  const row = buildChips(takeUsedFiles(infos));
+  if (!row || !lastYou) return;
   const stick = nearBottom();
   lastYou.insertBefore(row, lastYou.querySelector('.body'));
   if (stick) chatLog.scrollTop = chatLog.scrollHeight;
@@ -347,11 +358,11 @@ function fitChat() {  // grows with the text (CSS caps the height) and moves the
 chatIn.addEventListener('input', fitChat);
 
 /* the captions above the box slide up by however much the box has grown, so it never covers them */
-const chatBox = $('chat'), picStrip = $('picStrip');
+const chatBox = $('chat'), picStrip = $('picStrip'), fileStrip = $('fileStrip');
 let restH = 0;
 new ResizeObserver(() => {
   const h = chatBox.offsetHeight;
-  if (!chatBox.classList.contains('tall') && !picStrip.children.length && !chatIn.value) restH = h;  // the resting size
+  if (!chatBox.classList.contains('tall') && !picStrip.children.length && !fileStrip.children.length && !chatIn.value) restH = h;  // the resting size
   document.documentElement.style.setProperty('--grow', Math.max(0, h - (restH || h)) + 'px');
 }).observe(chatBox);
 new ResizeObserver(() => {  // the chat panel in work mode stops above the controls, however tall they get
@@ -362,8 +373,8 @@ chatIn.addEventListener('keydown', async e => {
   e.preventDefault();
   if (sending) return;
   const text = chatIn.value.trim();
-  if (!text && !picCount()) return;  // a picture alone is fine: Jarvis describes it
-  if (picBusy()) { notify('Picture is still uploading. Try again in a moment.'); return; }
+  if (!text && !picCount() && !fileCount()) return;  // a picture or file alone is fine: Jarvis describes it
+  if (picBusy() || fileBusy()) { notify('An attachment is still uploading. Try again in a moment.'); return; }
   if (!LIVE.on) { notify("Jarvis isn't connected. Start the backend and try again."); return; }
   sending = true; chatIn.value = ''; fitChat(); chatIn.disabled = true;
   try {

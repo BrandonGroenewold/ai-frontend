@@ -84,8 +84,20 @@ html, body { margin:0; height:100%; overflow:hidden; background:#010708; }
 @media (max-width:899px) { #chatPanel { display:none; } }
 
 /* pictures */
-#picStrip { grid-area:strip; display:flex; flex-wrap:wrap; gap:10px; padding:2px 4px 8px; }
-#picStrip:empty { display:none; }
+#attachStrip { grid-area:strip; min-width:0; }
+#picStrip, #fileStrip { display:flex; flex-wrap:wrap; gap:10px; padding:2px 4px 8px; }
+#picStrip:empty, #fileStrip:empty { display:none; }
+/* file chips: above the input box while waiting, and in your message bubble once sent */
+.fchip { display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px 6px; max-width:100%; box-sizing:border-box; padding:3px 8px; font-size:11px; letter-spacing:.04em; color:rgba(var(--rgb),.9); background:rgba(var(--rgb),.06); border:1px solid rgba(var(--rgb),.4); border-radius:10px; transition:opacity .3s; }
+.fchip .fname { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#eafffb; }
+.fchip .fmeta { opacity:.7; white-space:nowrap; }
+.fchip .fbtn { font:inherit; font-size:11px; line-height:1; color:inherit; background:transparent; cursor:pointer; border:1px solid rgba(var(--rgb),.4); border-radius:999px; padding:2px 8px; }
+.fchip .fbtn:hover:not(:disabled) { background:rgba(var(--rgb),.12); }
+.fchip .fbtn:disabled { opacity:.35; cursor:default; }
+.fchip .fbtn.on { background:rgba(var(--rgb),.22); border-color:rgba(var(--rgb),.9); }
+.fchip .fbtn[hidden] { display:none; }
+.fchip.gone { opacity:.45; }
+.msg .fchips { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin:4px 0; }
 #picStrip .pic img { height:64px; max-width:120px; border-radius:8px; }
 #toast { position:absolute; left:50%; bottom:calc(100% + 10px); transform:translate(-50%,6px); width:max-content; max-width:94%;
   padding:7px 14px; border-radius:10px; font-size:12px; line-height:1.4; letter-spacing:.04em; text-align:center; color:#eafffb;
